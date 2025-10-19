@@ -1,0 +1,32 @@
+{
+  "buildCommand": "npx prisma generate && npm run build",
+  "installCommand": "npm install && pip3 install edge-tts",
+  "framework": "nextjs",
+  "regions": ["iad1"],
+  "functions": {
+    "src/app/api/generate/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
+    "src/app/api/refine/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
+    "src/app/api/reverse-vibe/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
+    "src/app/api/test-image/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
+    "src/app/api/test-image-mini/route.ts": {
+      "maxDuration": 300,
+      "memory": 1024
+    },
+    "src/app/api/**/*.ts": {
+      "maxDuration": 60,
+      "memory": 512
+    }
+  }
+}

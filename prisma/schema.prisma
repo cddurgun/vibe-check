@@ -1,0 +1,137 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  projects      Project[]
+  orders        Order[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  generations Generation[]
+
+  @@map("projects")
+}
+
+model Generation {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+
+  // Input data
+  inputType    String // "audio" | "photo" | "voice" | "drawing"
+  inputData    Json   // Stores the input data (audio URL, image URL, text, etc.)
+
+  // Emotional DNA
+  emotionalDna Json   // The analyzed emotional signature
+
+  // Generated outputs
+  brandIdentity  Json? // Logo, colors, typography
+  marketingCopy  Json? // Product names, taglines, descriptions
+  productMockups Json? // Product visualizations
+  websiteTheme   Json? // Website HTML/CSS
+
+  // Metadata
+  status    String   @default("processing") // "processing" | "completed" | "failed"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("generations")
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  userId          String
+  generationId    String
+
+  // Stripe data
+  stripeSessionId   String?  @unique
+  stripePaymentId   String?  @unique
+  amount            Int      // Amount in cents
+  currency          String   @default("usd")
+
+  // Product details
+  productType     String   // "tshirt" | "mug" | "poster" | etc.
+  productData     Json     // Design details, size, color, etc.
+
+  // Fulfillment
+  status          String   @default("pending") // "pending" | "paid" | "fulfilled" | "shipped" | "cancelled"
+  trackingNumber  String?
+  shippingAddress Json?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("orders")
+}
